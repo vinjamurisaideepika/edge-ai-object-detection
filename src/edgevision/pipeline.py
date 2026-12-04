@@ -42,19 +42,26 @@ class StageTimes:
 
 
 class DetectionPipeline:
-    def __init__(self, backend: Backend, conf: float = 0.25, iou: float = 0.45):
+    def __init__(self, backend: Backend, conf: float = 0.25, iou: float = 0.45, max_det: int = 100,
+                 preprocess_fn=preprocess):
         self.backend = backend
         self.conf = conf
         self.iou = iou
+        self.max_det = max_det
+        # Injectable so debug scripts can reproduce preprocessing bugs
+        # (e.g. feeding BGR instead of RGB) through the real pipeline.
+        self.preprocess_fn = preprocess_fn
         self.times = StageTimes()
+        self.last_raw: np.ndarray | None = None  # kept for debugging / output diffs
 
     def __call__(self, frame: np.ndarray) -> list[Detection]:
         t0 = time.perf_counter()
-        tensor, info = preprocess(frame, self.backend.input_size, self.backend.layout)
+        tensor, info = self.preprocess_fn(frame, self.backend.input_size, self.backend.layout)
         t1 = time.perf_counter()
         raw = self.backend.infer(tensor)
         t2 = time.perf_counter()
-        dets = decode_yolo(raw, info, self.conf, self.iou)
+        dets = decode_yolo(raw, info, self.conf, self.iou, self.max_det)
+        self.last_raw = raw
         t3 = time.perf_counter()
 
         self.times.preprocess_ms.append((t1 - t0) * 1e3)

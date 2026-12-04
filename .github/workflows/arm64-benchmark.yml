@@ -1,0 +1,44 @@
+name: arm64-benchmark
+# Benchmarks the pipeline on a native ARM64 machine (GitHub's ubuntu-24.04-arm
+# runner) inside the same Docker profiles used on the dev machine:
+#   pi4  = 4 CPUs / 4 GB,  tiny = 1 CPU / 1 GB
+# Results are uploaded as an artifact and copied into results/ by hand.
+on:
+  workflow_dispatch:
+  push:
+    paths:
+      - .github/workflows/arm64-benchmark.yml
+
+jobs:
+  benchmark:
+    runs-on: ubuntu-24.04-arm
+    timeout-minutes: 60
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.11"
+      - name: Install export tools
+        run: pip install -r requirements-export.txt
+      - name: Export ONNX models (FP32 + INT8, 640 and 320)
+        run: python scripts/export_models.py
+      - name: Export TFLite models (320)
+        continue-on-error: true
+        run: python scripts/export_models.py --sizes 320 --tflite
+      - name: Machine info
+        run: |
+          mkdir -p results
+          { echo "runner: ubuntu-24.04-arm (GitHub-hosted)"; uname -m; nproc; lscpu; free -h; } > results/arm64_machine.txt
+          cat results/arm64_machine.txt
+          ls -la models
+      - run: docker compose build
+      - name: pi4 profile (4 CPUs, 4 GB)
+        run: docker compose run --rm pi4 benchmark --models models/*.onnx models/*.tflite --source samples --runs 100 --output results/benchmark.csv
+      - name: tiny profile (1 CPU, 1 GB)
+        run: docker compose run --rm tiny benchmark --models models/*.onnx models/*.tflite --source samples --runs 50 --output results/benchmark_tiny.csv
+      - name: tiny profile with 4 threads forced (oversubscription check)
+        run: docker compose run --rm tiny benchmark --models models/yolo11n_320_fp32.onnx models/yolo11n_320_int8.onnx --source samples --runs 50 --threads 4 --output results/benchmark_tiny_4threads.csv
+      - uses: actions/upload-artifact@v4
+        with:
+          name: arm64-results
+          path: results/

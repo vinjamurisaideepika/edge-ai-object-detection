@@ -1,0 +1,7 @@
+bug,what_happens,mAP50,mAP50_95
+correct,-,0.6712,0.5034
+bgr_not_rgb,colour channels swapped,0.5827,0.4285
+stretch_resize,aspect ratio distorted (boxes mapped back correctly),0.6119,0.4491
+padding_not_undone,boxes shifted by the letterbox bar,0.163,0.0559
+no_normalisation,input range 0..255 instead of 0..1,0.0,0.0
+reshape_not_transpose,HWC->CHW by reshape: pixels scrambled,0.0006,0.0006

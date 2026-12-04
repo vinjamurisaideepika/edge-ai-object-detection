@@ -1,0 +1,3 @@
+strategy,processed,dropped,latency_first_ms,latency_median_ms,latency_last_ms,latency_max_ms,result_fps
+naive cap.read(),180,-,80.1,4274.6,8468.3,8468.3,12.5
+LatestFrameReader,76,104,80.5,97.1,126.1,126.1,12.5

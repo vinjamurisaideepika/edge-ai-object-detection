@@ -1,0 +1,7 @@
+model,imgsz,mAP50,mAP50_95,images,evaluator
+yolo11n_640_fp32.onnx,640,0.6617,0.4954,120,edgevision eval --skip 8
+yolo11n_640_int8.onnx,640,0.6384,0.4632,120,edgevision eval --skip 8
+yolo11n_320_fp32.onnx,320,0.5004,0.3708,120,edgevision eval --skip 8
+yolo11n_320_int8.onnx,320,0.4942,0.3678,120,edgevision eval --skip 8
+yolo11n_320_fp32.tflite,320,0.5004,0.3708,120,edgevision eval --skip 8
+yolo11n_320_int8.tflite,320,0.4894,0.3638,120,edgevision eval --skip 8

@@ -14,11 +14,12 @@ pipeline can preprocess correctly without knowing which runtime it uses.
 
 from __future__ import annotations
 
-import os
 from abc import ABC, abstractmethod
 from pathlib import Path
 
 import numpy as np
+
+from .diagnostics import effective_cpu_count
 
 
 class Backend(ABC):
@@ -28,7 +29,9 @@ class Backend(ABC):
 
     def __init__(self, model_path: str | Path, threads: int | None = None):
         self.model_path = Path(model_path)
-        self.threads = threads or os.cpu_count() or 1
+        # Not os.cpu_count(): inside `docker run --cpus=1` that still returns
+        # the host's core count and oversubscribes the CPU.
+        self.threads = threads or effective_cpu_count()
 
     @abstractmethod
     def infer(self, tensor: np.ndarray) -> np.ndarray:

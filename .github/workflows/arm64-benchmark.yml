@@ -10,21 +10,37 @@ on:
       - .github/workflows/arm64-benchmark.yml
 
 jobs:
-  benchmark:
-    runs-on: ubuntu-24.04-arm
-    timeout-minutes: 60
+  export:
+    # Model files are architecture independent. litert-torch (TFLite export)
+    # has no aarch64 wheels, so export on x86 and hand the files over.
+    runs-on: ubuntu-latest
+    timeout-minutes: 40
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-python@v5
         with:
           python-version: "3.11"
-      - name: Install export tools
-        run: pip install -r requirements-export.txt
-      - name: Export ONNX models (FP32 + INT8, 640 and 320)
-        run: python scripts/export_models.py
-      - name: Export TFLite models (320)
-        continue-on-error: true
-        run: python scripts/export_models.py --sizes 320 --tflite
+      - run: pip install -r requirements-export.txt
+      - name: Export ONNX (640, 320) + TFLite (320)
+        run: |
+          python scripts/export_models.py --sizes 640
+          python scripts/export_models.py --sizes 320 --tflite
+          ls -la models
+      - uses: actions/upload-artifact@v4
+        with:
+          name: models
+          path: models/*.*
+
+  benchmark:
+    needs: export
+    runs-on: ubuntu-24.04-arm
+    timeout-minutes: 40
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/download-artifact@v4
+        with:
+          name: models
+          path: models
       - name: Machine info
         run: |
           mkdir -p results

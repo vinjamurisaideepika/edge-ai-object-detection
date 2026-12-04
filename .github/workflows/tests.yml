@@ -15,7 +15,7 @@ jobs:
       - run: ruff check .
 
   unit-tests:
-    # x86 dev machines AND the real target architecture (ARM64, like a Raspberry Pi 4/5)
+    # x86 dev machines AND the embedded Linux architecture (ARM64)
     strategy:
       fail-fast: false
       matrix:

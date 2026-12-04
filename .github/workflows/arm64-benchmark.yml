@@ -1,7 +1,7 @@
 name: arm64-benchmark
 # Benchmarks the pipeline on a native ARM64 machine (GitHub's ubuntu-24.04-arm
 # runner) inside the same Docker profiles used on the dev machine:
-#   pi4  = 4 CPUs / 4 GB,  tiny = 1 CPU / 1 GB
+#   edge = 4 CPUs / 4 GB,  tiny = 1 CPU / 1 GB
 # Results are uploaded as an artifact and copied into results/ by hand.
 on:
   workflow_dispatch:
@@ -48,8 +48,8 @@ jobs:
           cat results/arm64_machine.txt
           ls -la models
       - run: docker compose build
-      - name: pi4 profile (4 CPUs, 4 GB)
-        run: docker compose run --rm pi4 benchmark --models models/*.onnx models/*.tflite --source samples --runs 100 --output results/benchmark.csv
+      - name: edge profile (4 CPUs, 4 GB)
+        run: docker compose run --rm edge benchmark --models models/*.onnx models/*.tflite --source samples --runs 100 --output results/benchmark.csv
       - name: tiny profile (1 CPU, 1 GB)
         run: docker compose run --rm tiny benchmark --models models/*.onnx models/*.tflite --source samples --runs 50 --output results/benchmark_tiny.csv
       - name: tiny profile with 4 threads forced (oversubscription check)

@@ -10,6 +10,10 @@ Runs in an ARM64 Docker container with CPU/RAM limits to emulate an edge board.
 - Accuracy: `python scripts/evaluate.py models/*.onnx models/*.tflite`
 - Speed: `docker compose run --rm pi4 benchmark --models models/*.onnx models/*.tflite --source samples`
 - Report: `python scripts/make_report.py`
+- Accuracy through our own pipeline: `python -m edgevision eval --model M --data datasets/coco128 --skip 8`
+  (COCO128[0:8] == COCO8 = calibration images, never test on them)
+- Debug case studies: `scripts/debug/*.py`, write-ups in `docs/debugging/`, data in `results/debug/`
+- Lint: `ruff check .`
 
 ## Conventions
 - Runtime code must only need `requirements.txt` (no ultralytics/torch on the device).

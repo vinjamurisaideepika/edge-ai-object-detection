@@ -1,12 +1,48 @@
 name: tests
-on: [push, pull_request]
+on:
+  push:
+  pull_request:
+
 jobs:
-  unit-tests:
+  lint:
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-python@v5
         with:
-          python-version: "3.11"
-      - run: pip install -r requirements.txt pytest
-      - run: pytest -q
+          python-version: "3.12"
+      - run: pip install ruff
+      - run: ruff check .
+
+  unit-tests:
+    # x86 dev machines AND the real target architecture (ARM64, like a Raspberry Pi 4/5)
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - { os: ubuntu-latest, python: "3.10" }
+          - { os: ubuntu-latest, python: "3.12" }
+          - { os: ubuntu-24.04-arm, python: "3.11" }
+    runs-on: ${{ matrix.os }}
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: ${{ matrix.python }}
+          cache: pip
+      - run: pip install -r requirements-dev.txt
+      - run: python -m pytest -q
+      - name: Camera-latency regression check (simulated 30 FPS camera, 80 ms pipeline)
+        run: python scripts/debug/camera_latency.py --seconds 3 --infer-ms 80 --no-save
+
+  docker-arm64:
+    # Build the edge image natively on an ARM64 runner and make sure it starts
+    runs-on: ubuntu-24.04-arm
+    steps:
+      - uses: actions/checkout@v4
+      - run: docker build -f docker/Dockerfile -t edgevision:arm64 .
+      - run: docker run --rm --cpus=1 --memory=1g edgevision:arm64 --help
+      - name: Container sees its CPU quota (thread-oversubscription fix)
+        run: |
+          docker run --rm --cpus=1 --entrypoint python edgevision:arm64 -c \
+            "from edgevision.diagnostics import effective_cpu_count as f; n=f(); print('usable cpus', n); assert n == 1"

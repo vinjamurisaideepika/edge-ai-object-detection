@@ -1,17 +1,19 @@
-"""Merge results/benchmark.csv + results/accuracy.csv into
-results/REPORT.md (a table to paste into the README) and
-results/tradeoff.png (latency vs accuracy, marker size = model size).
+"""Merge benchmark.csv + accuracy.csv into
+REPORT.md (a table to paste into the README) and
+tradeoff.png (latency vs accuracy, marker size = model size).
 
-    python scripts/make_report.py
+    python scripts/make_report.py                          # results/ (your ARM64 runs)
+    python scripts/make_report.py --dir docs/reference-x86 # cloud x86 reference
 """
 
 from __future__ import annotations
 
+import argparse
 import csv
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parents[1]
-RESULTS = ROOT / "results"
+RESULTS = ROOT / "results"  # overridden by --dir
 
 
 def read(name: str) -> dict[str, dict]:
@@ -20,6 +22,10 @@ def read(name: str) -> dict[str, dict]:
 
 
 def main() -> None:
+    global RESULTS
+    p = argparse.ArgumentParser()
+    p.add_argument("--dir", default=str(RESULTS), help="folder with benchmark.csv and accuracy.csv")
+    RESULTS = Path(p.parse_args().dir)
     bench, acc = read("benchmark.csv"), read("accuracy.csv")
     rows = []
     for model, b in bench.items():
@@ -35,7 +41,7 @@ def main() -> None:
 
     lines = [
         f"Environment: {rows[0]['env']}\n",
-        "| Model | Runtime | Size (MB) | Input | Inference (ms) | p95 (ms) | End-to-end FPS | mAP50-95 (COCO128) |",
+        "| Model | Runtime | Size (MB) | Input | Inference (ms) | p95 (ms) | End-to-end FPS | mAP50-95 |",
         "|---|---|---:|---:|---:|---:|---:|---:|",
     ]
     for r in rows:
@@ -55,12 +61,12 @@ def main() -> None:
 
     pts = [r for r in rows if r["map50_95"] is not None]
     fig, ax = plt.subplots(figsize=(7, 4.5))
-    for r in pts:
-        ax.scatter(r["infer_ms"], r["map50_95"], s=r["size_mb"] * 40, alpha=0.6)
-        ax.annotate(r["model"].replace("yolo11n_", ""), (r["infer_ms"], r["map50_95"]),
-                    textcoords="offset points", xytext=(6, 6), fontsize=8)
+    for r in pts:  # legend instead of labels: the 320 px models sit too close together to annotate
+        ax.scatter(r["infer_ms"], r["map50_95"], s=r["size_mb"] * 40, alpha=0.7,
+                   label=f"{r['model'].replace('yolo11n_', '')} ({r['size_mb']:.1f} MB)")
+    ax.legend(fontsize=8, markerscale=0.4, loc="center right")
     ax.set_xlabel("Inference latency (ms, lower is better)")
-    ax.set_ylabel("mAP50-95 on COCO128 (higher is better)")
+    ax.set_ylabel("mAP50-95 (higher is better)")
     ax.set_title(f"YOLO11n edge trade-offs - {rows[0]['env']}\n(marker size = model size)")
     ax.grid(alpha=0.3)
     fig.tight_layout()

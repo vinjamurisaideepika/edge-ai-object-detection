@@ -1,0 +1,5 @@
+# Tests and lint (CI and local). The device itself only needs requirements.txt.
+-r requirements.txt
+pytest
+onnx        # tests build a tiny synthetic ONNX model, no download needed
+ruff

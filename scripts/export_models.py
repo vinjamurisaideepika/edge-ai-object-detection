@@ -12,9 +12,12 @@ Run on your Mac (not in the Docker container):
     python scripts/export_models.py            # ONNX only
     python scripts/export_models.py --tflite   # ONNX + TFLite
 
-INT8 calibration uses the 8 COCO8 images (downloaded automatically), which
-are NOT part of COCO128, the set used by evaluate.py. Calibrating on your
-test images would make the INT8 accuracy look better than it really is.
+INT8 calibration uses the 8 COCO8 images (downloaded automatically).
+CAREFUL: COCO8 is not independent of COCO128. Its 8 images are the first 8
+images of COCO128, re-encoded (different bytes, same scenes), so a hash
+check does not catch the overlap. Evaluate with `--skip 8`
+(edgevision eval) so calibration images never count as test images.
+See docs/debugging/01-int8-accuracy.md.
 """
 
 from __future__ import annotations
@@ -23,8 +26,6 @@ import argparse
 import shutil
 import sys
 from pathlib import Path
-
-import numpy as np
 
 ROOT = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(ROOT / "src"))
@@ -55,9 +56,24 @@ class ImageCalibrationReader:
         return next(self.batches, None)
 
 
-def quantize_int8(fp32: Path, imgsz: int, calib_dir: str, max_images: int, out: Path) -> Path:
+def quantize_int8(fp32: Path, imgsz: int, calib_dir: str, max_images: int, out: Path,
+                  float_nodes: str = "decode", method: str = "minmax") -> Path:
+    """Static INT8 quantization.
+
+    float_nodes: which nodes stay in float32
+      "decode"     the box/score decode at the end of the head (default)
+      "head_block" the whole detection head (model.23): more accurate, bigger, slower
+      "none"       quantize everything -> reproduces the "zero detections" bug
+    See docs/debugging/01-int8-accuracy.md for the measurements.
+    """
     import onnxruntime as ort
-    from onnxruntime.quantization import CalibrationDataReader, QuantFormat, QuantType, quantize_static
+    from onnxruntime.quantization import (
+        CalibrationDataReader,
+        CalibrationMethod,
+        QuantFormat,
+        QuantType,
+        quantize_static,
+    )
     from onnxruntime.quantization.shape_inference import quant_pre_process
 
     pre = out.with_suffix(".pre.onnx")
@@ -74,18 +90,26 @@ def quantize_int8(fp32: Path, imgsz: int, calib_dir: str, max_images: int, out: 
         per_channel=True,                  # better accuracy for conv weights
         # The final detection head mixes box coordinates (0..640) with
         # class scores (0..1); keeping it in float protects accuracy.
-        nodes_to_exclude=_head_nodes(pre),
+        nodes_to_exclude=_float_nodes(pre, float_nodes),
+        calibrate_method={"minmax": CalibrationMethod.MinMax, "percentile": CalibrationMethod.Percentile,
+                          "entropy": CalibrationMethod.Entropy}[method],
     )
     pre.unlink(missing_ok=True)
     print(f"[int8] {out.name}: {out.stat().st_size / 1e6:.1f} MB")
     return out
 
 
-def _head_nodes(model_path: Path) -> list[str]:
-    """Names of the nodes after the last 'model.23' block (the decode head)."""
+def _float_nodes(model_path: Path, which: str) -> list[str]:
+    """Names of the nodes to keep in float32 (see quantize_int8)."""
     import onnx
 
     nodes = onnx.load(str(model_path)).graph.node
+    if which == "none":
+        return []
+    if which == "head_block":
+        return [n.name for n in nodes if "/model.23/" in n.name]
+    if which != "decode":
+        raise ValueError(which)
     return [n.name for n in nodes if "/model.23/" in n.name and ("dfl" in n.name.lower() or
             any(k in n.op_type for k in ("Sigmoid", "Concat", "Split", "Softmax", "Sub", "Add", "Div", "Mul")))]
 
@@ -122,6 +146,8 @@ def main() -> None:
     p.add_argument("--sizes", type=int, nargs="+", default=[640, 320])
     p.add_argument("--calib", default="coco8", help="'coco8' or a folder of calibration images")
     p.add_argument("--calib-images", type=int, default=100)
+    p.add_argument("--calib-method", default="minmax", choices=["minmax", "percentile", "entropy"])
+    p.add_argument("--float-nodes", default="decode", choices=["decode", "head_block", "none"])
     p.add_argument("--tflite", action="store_true", help="also export TFLite (needs litert-torch)")
     args = p.parse_args()
 
@@ -130,7 +156,8 @@ def main() -> None:
     args.calib = prepare_calibration_dir(args.calib)
     for imgsz in args.sizes:
         fp32 = export_onnx(args.weights, imgsz, models / f"yolo11n_{imgsz}_fp32.onnx")
-        quantize_int8(fp32, imgsz, args.calib, args.calib_images, models / f"yolo11n_{imgsz}_int8.onnx")
+        quantize_int8(fp32, imgsz, args.calib, args.calib_images, models / f"yolo11n_{imgsz}_int8.onnx",
+                      float_nodes=args.float_nodes, method=args.calib_method)
         if args.tflite:
             export_tflite(args.weights, imgsz, models)
 

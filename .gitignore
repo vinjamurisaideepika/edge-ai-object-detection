@@ -5,10 +5,12 @@ venv/
 .pytest_cache/
 # model weights and exports are generated, not committed (see README)
 *.pt
-models/*.onnx
-models/*.tflite
+*.onnx
+*.tflite
 *_saved_model/
 calib/
 datasets/
 results/detect/
 .DS_Store
+src/*.egg-info/
+runs/

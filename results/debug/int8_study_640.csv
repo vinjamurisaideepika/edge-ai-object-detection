@@ -1,0 +1,6 @@
+variant,size_mb,latency_1t_ms,mAP50,mAP50_95,bus_detections,score_max_abs_err,score_cosine,box_mean_abs_err_px,distinct_score_values
+fp32 (reference),10.74,72.5,0.6904,0.5046,5,0.0,1.0,0.0,6225
+all_int8,3.22,35.3,0.0,0.0,0,0.9392,0.0,5.37,1
+coco8,3.27,48.0,0.6715,0.4846,5,0.6548,0.9886,4.659,295
+c64,3.27,42.5,0.6499,0.4841,5,0.672,0.9753,6.697,219
+coco8_head_float,4.57,50.5,0.6712,0.4889,5,0.6515,0.9883,4.61,6820

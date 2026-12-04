@@ -1,0 +1,7 @@
+model,backend,size_mb,input,threads,pre_mean_ms,pre_p50_ms,pre_p95_ms,infer_mean_ms,infer_p50_ms,infer_p95_ms,post_mean_ms,post_p50_ms,post_p95_ms,total_mean_ms,total_p50_ms,total_p95_ms,fps,avg_detections,machine,system,python,cpu_count,usable_cpus,cpu_quota
+yolo11n_320_fp32.onnx,onnxruntime,10.62,320,1,0.76,0.72,1.1,14.94,13.85,18.89,0.43,0.39,0.57,16.13,14.97,20.31,61.99,4.0,x86_64,Linux,3.13.18,4,4,unlimited
+yolo11n_320_int8.onnx,onnxruntime,3.14,320,1,0.64,0.62,0.82,10.0,9.6,11.1,0.41,0.4,0.5,11.05,10.65,12.29,90.52,4.5,x86_64,Linux,3.13.18,4,4,unlimited
+yolo11n_640_fp32.onnx,onnxruntime,10.74,640,1,3.44,3.54,4.09,69.74,70.54,73.49,1.77,1.81,2.03,74.96,75.98,79.3,13.34,4.0,x86_64,Linux,3.13.18,4,4,unlimited
+yolo11n_640_int8.onnx,onnxruntime,3.27,640,1,3.4,3.33,3.9,48.37,48.14,50.82,1.61,1.58,1.84,53.38,53.16,56.16,18.73,4.0,x86_64,Linux,3.13.18,4,4,unlimited
+yolo11n_320_fp32.tflite,tflite,10.69,320,1,1.04,1.08,1.23,19.44,19.25,20.54,0.46,0.45,0.57,20.93,20.77,21.98,47.78,4.0,x86_64,Linux,3.13.18,4,4,unlimited
+yolo11n_320_int8.tflite,tflite,3.17,320,1,0.98,0.96,1.18,7.0,6.9,7.63,0.47,0.45,0.56,8.45,8.35,9.12,118.41,4.0,x86_64,Linux,3.13.18,4,4,unlimited

@@ -1,0 +1,5 @@
+model,imgsz,mAP50,mAP50_95
+yolo11n_320_fp32.onnx,320,0.5329,0.3887
+yolo11n_320_int8.onnx,320,0.5271,0.3938
+yolo11n_640_fp32.onnx,640,0.6774,0.5083
+yolo11n_640_int8.onnx,640,0.6656,0.4909

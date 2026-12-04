@@ -1,0 +1,7 @@
+allowed_cores,strategy,threads,mean_ms,p50_ms,p95_ms,p99_ms,max_ms
+1,os.cpu_count(),4,69.4,64.9,94.7,96.1,98.2
+1,effective_cpu_count(),1,15.8,15.8,16.1,16.6,17.0
+2,os.cpu_count(),4,24.8,23.4,37.3,41.4,44.1
+2,effective_cpu_count(),2,10.9,10.1,14.1,16.8,17.0
+4,os.cpu_count(),4,8.2,8.1,9.2,10.2,14.1
+4,effective_cpu_count(),4,8.6,8.2,9.3,12.9,29.3

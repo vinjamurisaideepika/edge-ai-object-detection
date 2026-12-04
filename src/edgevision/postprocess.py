@@ -43,14 +43,16 @@ def iou(box: np.ndarray, boxes: np.ndarray) -> np.ndarray:
     return inter / (area + areas - inter + 1e-9)
 
 
-def nms(boxes: np.ndarray, scores: np.ndarray, iou_threshold: float) -> list[int]:
-    """Greedy NMS. Returns indices of the boxes to keep, best first."""
-    order = scores.argsort()[::-1]
+def nms(boxes: np.ndarray, scores: np.ndarray, iou_threshold: float, max_keep: int | None = None) -> list[int]:
+    """Greedy NMS. Returns indices of the boxes to keep, best first.
+    Stops early once `max_keep` boxes are kept (matters at low conf thresholds,
+    e.g. conf=0.001 for mAP evaluation leaves thousands of candidates)."""
+    order = scores.argsort(kind="stable")[::-1]
     keep: list[int] = []
     while order.size > 0:
         best = int(order[0])
         keep.append(best)
-        if order.size == 1:
+        if order.size == 1 or (max_keep is not None and len(keep) >= max_keep):
             break
         overlaps = iou(boxes[best], boxes[order[1:]])
         order = order[1:][overlaps <= iou_threshold]
@@ -84,7 +86,7 @@ def decode_yolo(
     # Class-aware NMS in one call: shift each class far apart so boxes of
     # different classes can never overlap.
     offset = class_ids[:, None].astype(np.float32) * 10_000.0
-    keep = nms(boxes + offset, scores, iou_threshold)[:max_detections]
+    keep = nms(boxes + offset, scores, iou_threshold, max_detections)
 
     dets: list[Detection] = []
     for i in keep:

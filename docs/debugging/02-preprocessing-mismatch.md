@@ -37,6 +37,12 @@ YOLO11n 640 FP32 (ONNX Runtime), COCO128 (128 images), conf 0.001, NMS IoU 0.7:
 | `no_normalisation` | input 0..255 instead of 0..1 | 0.000 | -0.503 |
 | `reshape_not_transpose` | HWC to CHW with `reshape` instead of `transpose` | 0.001 | -0.503 |
 
+![preprocessing bugs](../images/preprocess_bugs.png)
+
+The same image through the same model, with correct RGB input and with the BGR bug:
+
+![RGB vs BGR](../images/bgr_vs_rgb.jpg)
+
 ## Root cause and lessons
 
 - The **dangerous** bugs are the *small* ones. Swapping BGR/RGB costs 15 % of

@@ -2,7 +2,7 @@
 
 [![tests](https://github.com/vinjamurisaideepika/edge-ai-object-detection/actions/workflows/tests.yml/badge.svg)](https://github.com/vinjamurisaideepika/edge-ai-object-detection/actions/workflows/tests.yml)
 ![python](https://img.shields.io/badge/python-3.10%E2%80%933.12-blue)
-![target](https://img.shields.io/badge/target-ARM64%20Linux%20(Raspberry%20Pi%20class)-informational)
+![targets](https://img.shields.io/badge/targets-ARM64%20Linux%20%7C%20ESP32-informational)
 
 A real-time **object detection pipeline for resource-constrained ARM64 Linux
 devices**. It uses YOLO11n, exported to **ONNX Runtime** and **LiteRT (TFLite)**,
@@ -10,6 +10,8 @@ with **INT8 quantization**. The repository is built around measuring and
 debugging the model, not just running it: every stage is timed, accuracy is
 measured through the code that runs on the device, and each problem found is
 written up as a reproducible case study.
+
+![detections](docs/images/detections.jpg)
 
 **Highlights**
 
@@ -71,26 +73,36 @@ flowchart LR
 
 ## Results
 
-### Target platform (ARM64 container)
+### ARM64 Linux (native ARM64 machine, Docker CPU limits)
 
-The pipeline runs in an **ARM64 (aarch64) Debian container**, the same CPU
-architecture and OS family as a Raspberry Pi 4/5. Docker CPU and memory limits
-emulate small boards: `pi4` = 4 cores / 4 GB, `tiny` = 1 core / 1 GB.
+Measured by the [`arm64-benchmark`](.github/workflows/arm64-benchmark.yml) workflow on a
+GitHub-hosted **ARM64 runner (4 x Arm Neoverse-N2)**, inside the ARM64 Docker image.
+Docker limits emulate two kinds of edge Linux boxes: `edge` = 4 CPUs / 4 GB and
+`tiny` = 1 CPU / 1 GB. Neoverse-N2 server cores are faster than the Cortex-A cores of a
+small board, so read the table as a comparison between models, not as board numbers.
+Raw output: [`results/arm64_benchmark.txt`](results/arm64_benchmark.txt).
 
-<!-- TODO: run the commands in "Quick start" on your Mac, then paste results/REPORT.md here
-     and uncomment the chart. Do not copy numbers from the x86 reference below. -->
+| Model | Size | `edge` inference (4 CPUs) | p95 | `tiny` inference (1 CPU) | p95 | `tiny` end-to-end FPS | mAP50-95 |
+|---|---:|---:|---:|---:|---:|---:|---:|
+| yolo11n_320_int8.tflite | 3.2 MB | **4.8 ms** | 5.2 ms | **11.3 ms** | 11.4 ms | **79.9** | 0.364 |
+| yolo11n_320_int8.onnx | 3.1 MB | 9.8 ms | 10.4 ms | 19.6 ms | 19.8 ms | 48.0 | 0.368 |
+| yolo11n_320_fp32.tflite | 10.7 MB | 12.7 ms | 13.3 ms | 39.8 ms | 40.0 ms | 24.4 | 0.371 |
+| yolo11n_320_fp32.onnx | 10.6 MB | 15.8 ms | 16.8 ms | 46.5 ms | 46.8 ms | 20.9 | 0.371 |
+| yolo11n_640_int8.onnx | 3.3 MB | 31.3 ms | 32.1 ms | 76.1 ms | 76.8 ms | 12.7 | 0.463 |
+| yolo11n_640_fp32.onnx | 10.7 MB | 55.3 ms | 57.2 ms | 180.1 ms | 181.3 ms | 5.5 | **0.495** |
 
-| Model | Profile | Inference (ms) | p95 (ms) | End-to-end FPS | mAP50-95 |
-|---|---|---:|---:|---:|---:|
-| yolo11n_320_int8.tflite | pi4 | _TODO_ | _TODO_ | _TODO_ | 0.364 |
-| yolo11n_320_int8.onnx | pi4 | _TODO_ | _TODO_ | _TODO_ | 0.368 |
-| yolo11n_640_fp32.onnx | pi4 | _TODO_ | _TODO_ | _TODO_ | 0.495 |
-| yolo11n_320_int8.tflite | tiny | _TODO_ | _TODO_ | _TODO_ | 0.364 |
+What the ARM64 numbers show:
 
-<!-- ![ARM64 trade-offs](results/tradeoff.png) -->
+- **INT8 pays off much more on ARM than on x86.** ONNX Runtime INT8 at 640 px is 1.8x faster
+  than FP32 on 4 ARM cores (31.3 vs 55.3 ms) and 2.4x faster on 1 core, compared with only
+  1.1x on 4 x86 cores.
+- **LiteRT INT8 at 320 px is the best edge choice:** 11.3 ms on a single core (about 80 FPS
+  end to end) for 0.364 mAP, 16x faster than 640 FP32 on the same core.
+- **The thread bug from [case study 03](docs/debugging/03-thread-oversubscription.md) also
+  happens on ARM64:** forcing 4 threads in the 1-CPU container makes 320 FP32 go from 46.5 ms
+  to 69.7 ms mean, and the p95 doubles (46.8 to 93.5 ms).
 
-mAP does not depend on the hardware, so that column is already measured
-(`edgevision eval --skip 8`, 120 COCO128 images).
+mAP does not depend on the hardware (`edgevision eval --skip 8`, 120 COCO128 images).
 
 ### Reference (cloud x86_64 VM, 4 vCPUs)
 
@@ -123,8 +135,8 @@ python -m edgevision eval --model models/yolo11n_320_int8.onnx --data datasets/c
 
 # 3. inside the ARM64 "edge device" container
 docker compose build
-docker compose run --rm pi4  detect    --model models/yolo11n_320_int8.tflite --source samples
-docker compose run --rm pi4  benchmark --models models/*.onnx models/*.tflite --source samples
+docker compose run --rm edge  detect    --model models/yolo11n_320_int8.tflite --source samples
+docker compose run --rm edge  benchmark --models models/*.onnx models/*.tflite --source samples
 docker compose run --rm tiny benchmark --models models/*.onnx models/*.tflite --source samples --output results/benchmark_tiny.csv
 
 # 4. table + chart
@@ -185,7 +197,12 @@ tests/             pytest suite
 
 ## What I learned
 
-<!-- TODO: 3-5 bullets in your own words, e.g. which result surprised you and what you would do next on a real Raspberry Pi -->
+- **A model that runs is not a model that works.** My first fully INT8 model was the fastest variant and found nothing at all. I only saw why after I compared the raw output tensors channel by channel instead of looking at the final boxes.
+- **Measure accuracy through the code that ships.** The Ultralytics validator uses its own preprocessing, so it could never have caught my own preprocessing bugs. Writing a small mAP evaluator for my own pipeline made those bugs visible as numbers.
+- **Check that the test data is really independent.** COCO8 and COCO128 look like separate datasets, but they share 8 photos. File hashes did not show it, because the JPEGs were re-encoded.
+- **Containers lie about CPUs.** `os.cpu_count()` returns the host's cores, not the container's quota. On one core this made inference 4.4x slower. Reading the cgroup limit fixed it.
+- **FPS is not latency.** A pipeline can show a stable frame rate while the picture on screen lags seconds behind. For a live camera, dropping stale frames matters more than processing every frame.
+- **Next step:** a per-layer sensitivity sweep to win back the last 2 mAP points of INT8 at 640 px.
 
 ---
 

@@ -1,4 +1,4 @@
-# ARM64 Linux image, the same CPU architecture as a Raspberry Pi 4/5.
+# ARM64 Linux image (aarch64), the CPU architecture of most embedded Linux boards.
 # On an Apple Silicon Mac this runs natively (no emulation).
 FROM python:3.11-slim-bookworm
 

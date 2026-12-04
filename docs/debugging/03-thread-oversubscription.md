@@ -34,6 +34,8 @@ with 4 vCPUs (Intel Xeon @ 2.3 GHz), process pinned with `sched_setaffinity`:
 | 4 | `os.cpu_count()` | 4 | 8.2 ms | 8.1 ms | 9.2 ms | 10.2 ms |
 | 4 | `effective_cpu_count()` | 4 | 8.6 ms | 8.2 ms | 9.3 ms | 12.9 ms |
 
+![latency vs thread count](../images/thread_oversubscription.png)
+
 With one core, 4 threads made inference **4.4x slower** and the p95 **5.9x worse**.
 
 ## Root cause
@@ -59,10 +61,16 @@ records both `cpu_count` and `usable_cpus`.
 - Unit tests with fake `cpu.max` files (`tests/test_diagnostics.py`).
 - CI job `docker-arm64` starts the image with `--cpus=1` on a native ARM64
   runner and asserts `effective_cpu_count() == 1`.
-- **To fill in on the real target:** run `docker compose run --rm tiny benchmark ...`
-  once with `--threads 4` and once without, and paste both rows here.
+- Confirmed on ARM64: the [`arm64-benchmark`](../../.github/workflows/arm64-benchmark.yml) workflow
+  runs the 1-CPU `tiny` container on a native ARM64 runner (Arm Neoverse-N2), once with the
+  default thread count and once with `--threads 4` forced
+  ([raw output](../../results/arm64_benchmark.txt)):
 
-| Platform | `--threads 4` mean / p95 | default (fixed) mean / p95 |
-|---|---:|---:|
-| ARM64 container, `cpus: 1` (Mac) | _TODO: measure_ | _TODO: measure_ |
-| Raspberry Pi (if available) | _TODO: measure_ | _TODO: measure_ |
+| ARM64 container, `cpus: 1` | Threads | Mean | p95 |
+|---|---:|---:|---:|
+| 320 FP32 ONNX, default (fixed) | 1 | **46.5 ms** | **46.8 ms** |
+| 320 FP32 ONNX, `--threads 4` | 4 | 69.7 ms | 93.5 ms |
+| 320 INT8 ONNX, default (fixed) | 1 | **19.6 ms** | **19.8 ms** |
+| 320 INT8 ONNX, `--threads 4` | 4 | 48.5 ms | 87.9 ms |
+
+The effect is the same on ARM64: 1.5x to 2.5x slower on average, and the p95 roughly doubles or more.

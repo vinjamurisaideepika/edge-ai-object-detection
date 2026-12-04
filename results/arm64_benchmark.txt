@@ -1,0 +1,31 @@
+# Raw output of the arm64-benchmark workflow
+# run: https://github.com/vinjamurisaideepika/edge-ai-object-detection/actions/runs/47372278074
+# runner: GitHub-hosted ubuntu-24.04-arm
+# note: the 4-CPU profile was called `pi4` in this run; it is now called `edge` (same limits)
+
+Architecture:                            aarch64
+CPU(s):                                  4
+Vendor ID:                               ARM
+Model name:                              Neoverse-N2
+Mem:            15Gi       1.2Gi        13Gi        46Mi       1.3Gi        14Gi
+
+$ docker compose run --rm pi4 benchmark --models models/*.onnx models/*.tflite --source samples --runs 100 --output results/benchmark.csv
+environment: {"machine": "aarch64", "system": "Linux", "python": "3.11.18", "cpu_count": "4", "usable_cpus": "4", "cpu_quota": "4.00 CPUs"}
+yolo11n_320_fp32.onnx             10.62 MB  infer    15.8 ms (p95    16.8)  total    17.1 ms    58.6 FPS
+yolo11n_320_int8.onnx              3.14 MB  infer     9.8 ms (p95    10.4)  total    11.0 ms    91.0 FPS
+yolo11n_640_fp32.onnx             10.74 MB  infer    55.3 ms (p95    57.2)  total    58.1 ms    17.2 FPS
+yolo11n_640_int8.onnx              3.27 MB  infer    31.3 ms (p95    32.1)  total    34.1 ms    29.3 FPS
+yolo11n_320_fp32.tflite           10.69 MB  infer    12.7 ms (p95    13.3)  total    13.9 ms    72.0 FPS
+yolo11n_320_int8.tflite            3.17 MB  infer     4.8 ms (p95     5.2)  total     6.0 ms   167.3 FPS
+$ docker compose run --rm tiny benchmark --models models/*.onnx models/*.tflite --source samples --runs 50 --output results/benchmark_tiny.csv
+environment: {"machine": "aarch64", "system": "Linux", "python": "3.11.18", "cpu_count": "4", "usable_cpus": "1", "cpu_quota": "1.00 CPUs"}
+yolo11n_320_fp32.onnx             10.62 MB  infer    46.5 ms (p95    46.8)  total    47.8 ms    20.9 FPS
+yolo11n_320_int8.onnx              3.14 MB  infer    19.6 ms (p95    19.8)  total    20.8 ms    48.0 FPS
+yolo11n_640_fp32.onnx             10.74 MB  infer   180.1 ms (p95   181.3)  total   182.9 ms     5.5 FPS
+yolo11n_640_int8.onnx              3.27 MB  infer    76.1 ms (p95    76.8)  total    79.0 ms    12.7 FPS
+yolo11n_320_fp32.tflite           10.69 MB  infer    39.8 ms (p95    40.0)  total    41.0 ms    24.4 FPS
+yolo11n_320_int8.tflite            3.17 MB  infer    11.3 ms (p95    11.4)  total    12.5 ms    79.9 FPS
+$ docker compose run --rm tiny benchmark --models models/yolo11n_320_fp32.onnx models/yolo11n_320_int8.onnx --source samples --runs 50 --threads 4 --output results/benchmark_tiny_4threads.csv
+environment: {"machine": "aarch64", "system": "Linux", "python": "3.11.18", "cpu_count": "4", "usable_cpus": "1", "cpu_quota": "1.00 CPUs"}
+yolo11n_320_fp32.onnx             10.62 MB  infer    69.7 ms (p95    93.5)  total    72.4 ms    13.8 FPS
+yolo11n_320_int8.onnx              3.14 MB  infer    48.5 ms (p95    87.9)  total    49.9 ms    20.1 FPS

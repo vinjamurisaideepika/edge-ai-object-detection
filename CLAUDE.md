@@ -8,7 +8,7 @@ Runs in an ARM64 Docker container with CPU/RAM limits to emulate an edge board.
 - Tests: `python -m pytest -q`
 - Export models: `python scripts/export_models.py [--tflite]`
 - Accuracy: `python scripts/evaluate.py models/*.onnx models/*.tflite`
-- Speed: `docker compose run --rm pi4 benchmark --models models/*.onnx models/*.tflite --source samples`
+- Speed: `docker compose run --rm edge benchmark --models models/*.onnx models/*.tflite --source samples`
 - Report: `python scripts/make_report.py`
 - Accuracy through our own pipeline: `python -m edgevision eval --model M --data datasets/coco128 --skip 8`
   (COCO128[0:8] == COCO8 = calibration images, never test on them)

@@ -2,12 +2,12 @@
 
 Measured on a cloud VM with **4 vCPUs (Intel Xeon @ 2.3 GHz), x86_64, Python 3.13,
 ONNX Runtime 1.32, ai-edge-litert 2.4**, with the code in this repository.
-They are here so the pipeline's numbers can be compared with something. The
-**target** numbers come from the ARM64 container and go in [`results/`](../../results).
+I keep them as a baseline to compare against. The ARM64 numbers come from
+the ARM64 container and are in [`results/`](../../results).
 
 - `benchmark.csv`: `edgevision benchmark --runs 100` (default threads = 4)
 - `benchmark_1thread.csv`: the same with `--threads 1`
-- `accuracy.csv`: `edgevision eval --skip 8` (our pipeline, COCO128 without the
+- `accuracy.csv`: `edgevision eval --skip 8` (my pipeline, COCO128 without the
   8 COCO8 calibration images = 120 images)
 - `accuracy_ultralytics_val.csv`: `scripts/evaluate.py` (Ultralytics validator, all 128 images)
 - `tradeoff.png`, `REPORT.md`: `python scripts/make_report.py --dir docs/reference-x86`
@@ -39,5 +39,5 @@ Observations (x86, so treat them as hypotheses to check on ARM64):
 Cross-check of the evaluator: for 640 FP32 on all 128 images, `edgevision eval`
 gives mAP50-95 **0.503** and the Ultralytics validator **0.508**. The remaining
 difference is expected: Ultralytics' validator uses multi-label NMS (one box can
-count for several classes) and its own AP interpolation. Our evaluator measures
+count for several classes) and its own AP interpolation. My evaluator measures
 the single-label NMS that the deployed pipeline actually uses.

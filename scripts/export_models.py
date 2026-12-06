@@ -7,7 +7,7 @@ Produces, in models/:
   yolo11n_320_int8.onnx
   yolo11n_*_fp32.tflite / *_int8.tflite   (only with --tflite, needs litert-torch)
 
-Run on your Mac (not in the Docker container):
+Runs on the development machine (not in the Docker container):
     pip install -r requirements-export.txt
     python scripts/export_models.py            # ONNX only
     python scripts/export_models.py --tflite   # ONNX + TFLite

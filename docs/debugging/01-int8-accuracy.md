@@ -53,6 +53,8 @@ concat) in float32 with `nodes_to_exclude` (`--float-nodes decode`, the default 
 `scripts/export_models.py`). The convolutions, about 99 % of the compute,
 stay INT8. Model size: 3.27 MB instead of 3.22 MB.
 
+![FP32 vs broken INT8 vs fixed INT8](../images/int8_zero_detections.jpg)
+
 | 640 px, COCO128 test split | mAP50-95 | detections on bus.jpg | distinct score values |
 |---|---:|---:|---:|
 | FP32 | 0.505 | 5 | 6225 |
@@ -105,6 +107,8 @@ COCO128[8:64] (56 images, never used for calibration) through the deployed
 pipeline. Latency: ONNX Runtime with 1 thread, median of 30 runs, cloud x86
 VM. Differences of about 5 ms between INT8 variants with the same graph are
 noise.
+
+![INT8 variants](../images/int8_study.png)
 
 **640 x 640**
 

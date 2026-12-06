@@ -24,6 +24,8 @@ needs 80 ms per frame.
 
 ## Measurements
 
+![frame age over time](../images/camera_latency.png)
+
 30 FPS camera, 80 ms per frame (about 12.5 FPS), 6 s of video:
 
 | Strategy | Frames processed | Dropped | Latency first | median | last |
@@ -58,6 +60,7 @@ pipeline run plus one camera period (80 + 33 ms).
   last frame is not lost, and nothing is dropped when the consumer is fast enough.
 - CI runs the simulation on every push and fails if the median latency
   with the fix rises above `2 x pipeline time + 1 camera period`.
-- **To fill in on the real target:** run `python -m edgevision detect --model ... --source 0`
-  natively (Mac or Pi) with and without `--no-drop`, and note the `age` column
-  after 30 s: _TODO: measure_.
+- Validation with a real USB camera on the target board is in progress. All
+  numbers above come from the simulation. With a real camera, `edgevision detect
+  --source 0` prints the age of every frame (`--no-drop` gives the naive behaviour
+  for comparison).

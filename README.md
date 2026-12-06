@@ -2,14 +2,18 @@
 
 [![tests](https://github.com/vinjamurisaideepika/edge-ai-object-detection/actions/workflows/tests.yml/badge.svg)](https://github.com/vinjamurisaideepika/edge-ai-object-detection/actions/workflows/tests.yml)
 ![python](https://img.shields.io/badge/python-3.10%E2%80%933.12-blue)
-![targets](https://img.shields.io/badge/targets-ARM64%20Linux%20%7C%20ESP32-informational)
+![target](https://img.shields.io/badge/target-ARM64%20Linux-informational)
 
-A real-time **object detection pipeline for resource-constrained ARM64 Linux
-devices**. It uses YOLO11n, exported to **ONNX Runtime** and **LiteRT (TFLite)**,
-with **INT8 quantization**. The repository is built around measuring and
-debugging the model, not just running it: every stage is timed, accuracy is
-measured through the code that runs on the device, and each problem found is
-written up as a reproducible case study.
+I built a real-time **object detection pipeline for resource-constrained ARM64
+Linux devices**. It runs YOLO11n exported to **ONNX Runtime** and **LiteRT
+(TFLite)**, with **INT8 quantization**. My focus was measuring and debugging
+the model, not just running it: every stage is timed, accuracy is measured
+through the same code that runs on the device, and each problem I hit is
+written up as a case study with a script that reproduces it.
+
+I don't own a Raspberry Pi or a camera board, so the "edge device" is an ARM64
+Docker container with CPU and RAM limits, benchmarked on native ARM64 CI
+runners. The numbers below say exactly where they were measured.
 
 ![detections](docs/images/detections.jpg)
 
@@ -26,8 +30,8 @@ written up as a reproducible case study.
 
 ## Debugging case studies
 
-Every row below links to a write-up with the symptom, how it was found, the
-root cause, the fix and how the fix was verified, plus the script that
+Every row below links to my write-up with the symptom, how I found it, the
+root cause, the fix and how I verified the fix, plus the script that
 reproduces the numbers.
 
 | # | Symptom | Root cause | Fix | Measured |
@@ -39,11 +43,11 @@ reproduces the numbers.
 | [03](docs/debugging/03-thread-oversubscription.md) | 1-core box 4x slower than expected, high jitter | `os.cpu_count()` ignores `docker --cpus` and `taskset`, so ONNX Runtime threads oversubscribe the core | `effective_cpu_count()` (affinity mask + cgroup `cpu.max`) | 1 core: 69.4 → **15.8 ms** mean, p95 94.7 → 16.1 ms |
 | [04](docs/debugging/04-camera-latency.md) | 12 FPS, but boxes lag seconds behind reality | Camera queues frames faster than the model consumes them, so the backlog grows | `LatestFrameReader`: grab thread keeps only the newest frame | Latency after 6 s: **8468 ms → 126 ms**, same FPS |
 
-The general approach: **measure first**. Use the per-stage timers, the
+My approach in all four: **measure first**. I use the per-stage timers, the
 environment recorded in every benchmark row, raw-tensor diffs split by
-channel type, and accuracy measured through the deployed code. Then change one
-thing at a time and keep the reproduction as a script or CI check, so the bug
-cannot come back unnoticed.
+channel type, and accuracy measured through the deployed code. Then I change
+one thing at a time and keep the reproduction as a script or CI check, so the
+bug cannot come back unnoticed.
 
 ---
 
@@ -79,7 +83,7 @@ Measured by the [`arm64-benchmark`](.github/workflows/arm64-benchmark.yml) workf
 GitHub-hosted **ARM64 runner (4 x Arm Neoverse-N2)**, inside the ARM64 Docker image.
 Docker limits emulate two kinds of edge Linux boxes: `edge` = 4 CPUs / 4 GB and
 `tiny` = 1 CPU / 1 GB. Neoverse-N2 server cores are faster than the Cortex-A cores of a
-small board, so read the table as a comparison between models, not as board numbers.
+small board, so the table compares models with each other; it is not a board measurement.
 Raw output: [`results/arm64_benchmark.txt`](results/arm64_benchmark.txt).
 
 | Model | Size | `edge` inference (4 CPUs) | p95 | `tiny` inference (1 CPU) | p95 | `tiny` end-to-end FPS | mAP50-95 |
@@ -166,9 +170,10 @@ python scripts/debug/camera_latency.py --infer-ms 80
 ## Tests and CI
 
 ```bash
-pip install -r requirements-dev.txt
+pip install -r requirements-dev.txt && pip install -e .
 python -m pytest -q      # 27 tests, no model download needed
 ruff check .
+./check.sh               # both of the above, as CI runs them
 ```
 
 - Unit tests: letterbox geometry, IoU/NMS, YOLO decoding, mAP on hand-made cases
@@ -190,7 +195,7 @@ scripts/           export_models.py  evaluate.py (Ultralytics cross-check)  make
 scripts/debug/     int8_study.py  preprocess_bugs.py  thread_oversubscription.py  camera_latency.py
 docs/debugging/    01-04 case studies
 docs/reference-x86 reference measurements (CSV + chart)
-results/           target (ARM64) results; results/debug/ = case-study data
+results/           ARM64 results; results/debug/ = case-study data
 docker/            Dockerfile (python:3.11-slim, linux/arm64)
 tests/             pytest suite
 ```
@@ -202,7 +207,7 @@ tests/             pytest suite
 - **Check that the test data is really independent.** COCO8 and COCO128 look like separate datasets, but they share 8 photos. File hashes did not show it, because the JPEGs were re-encoded.
 - **Containers lie about CPUs.** `os.cpu_count()` returns the host's cores, not the container's quota. On one core this made inference 4.4x slower. Reading the cgroup limit fixed it.
 - **FPS is not latency.** A pipeline can show a stable frame rate while the picture on screen lags seconds behind. For a live camera, dropping stale frames matters more than processing every frame.
-- **Next step:** a per-layer sensitivity sweep to win back the last 2 mAP points of INT8 at 640 px.
+- **Next step:** a per-layer sensitivity sweep to win back the last 2 mAP points of INT8 at 640 px, and a run on a real Cortex-A board once I have one.
 
 ---
 

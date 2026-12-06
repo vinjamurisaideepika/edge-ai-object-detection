@@ -22,6 +22,8 @@ written up as a reproducible case study.
 - **Four debugging case studies with measured numbers**, each with a script that reproduces it (see below).
 - CI on x86 **and native ARM64** runners, plus a Docker check that the container respects its CPU quota.
 
+> **New to this project?** Start with the [beginner guide](docs/BEGINNER_GUIDE.md): plain-language explanation of the folders, the code and the debugging steps.
+
 ---
 
 ## Debugging case studies

@@ -2,7 +2,7 @@
 
 [![tests](https://github.com/vinjamurisaideepika/edge-ai-object-detection/actions/workflows/tests.yml/badge.svg)](https://github.com/vinjamurisaideepika/edge-ai-object-detection/actions/workflows/tests.yml)
 ![python](https://img.shields.io/badge/python-3.10%E2%80%933.12-blue)
-![targets](https://img.shields.io/badge/targets-ARM64%20Linux%20%7C%20ESP32-informational)
+![target](https://img.shields.io/badge/target-ARM64%20Linux-informational)
 
 A real-time **object detection pipeline for resource-constrained ARM64 Linux
 devices**. It uses YOLO11n, exported to **ONNX Runtime** and **LiteRT (TFLite)**,

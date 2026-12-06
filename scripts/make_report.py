@@ -2,7 +2,7 @@
 REPORT.md (a table to paste into the README) and
 tradeoff.png (latency vs accuracy, marker size = model size).
 
-    python scripts/make_report.py                          # results/ (your ARM64 runs)
+    python scripts/make_report.py                          # results/ (ARM64 runs)
     python scripts/make_report.py --dir docs/reference-x86 # cloud x86 reference
 """
 

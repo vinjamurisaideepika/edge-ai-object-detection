@@ -1,4 +1,4 @@
-# Only on your Mac, to export/quantize/evaluate models (NOT needed on the device)
+# Development machine only: export, quantize and evaluate models (not needed on the device)
 -r requirements.txt
 ultralytics
 onnx

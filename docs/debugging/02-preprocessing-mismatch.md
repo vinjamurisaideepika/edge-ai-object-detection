@@ -48,9 +48,9 @@ The same image through the same model, with correct RGB input and with the BGR b
 - The **dangerous** bugs are the *small* ones. Swapping BGR/RGB costs 15 % of
   the accuracy (0.503 to 0.428), but the demo still looks fine: people are
   still found, just with lower confidence and more misses on colour-dependent
-  classes. Without a number you would not notice.
+  classes. Without a number I would not have noticed.
 - The catastrophic ones (no normalisation, reshape instead of transpose)
-  are easy to spot, *if* you look at the scores instead of just the frame rate.
+  are easy to spot, *if* I look at the scores instead of just the frame rate.
 - `padding_not_undone` is a postprocessing bug that looks like a model bug:
   every box is shifted down by the letterbox bar (80 px for a 640x480 frame), so
   IoU with the ground truth drops below 0.5 for most objects.
